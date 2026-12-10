@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>الحساب الذكي للأطفال (الجمع والطرح)</title>
+    <style>
+        /* إعادة ضبط وتنسيقات أساسية شاملة للعمل 100% بدون إنترنت */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1e293b;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #f0f9ff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.45s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+        }
+
+        @media (min-width: 640px) {
+            body { padding: 20px; }
+        }
+
+        /* قماش القصاصات الملونة */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* أزرار كرتونية ثلاثية الأبعاد */
+        .btn-kid {
+            border: none;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+            font-family: inherit;
+        }
+        .btn-kid:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        /* الحركات */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.6) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+        .animate-shake {
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-6%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+            50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+        }
+        .animate-bounce {
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes tongueOut {
+            0% { transform: scaleY(0) translateY(-10px); opacity: 0; }
+            100% { transform: scaleY(1) translateY(0); opacity: 1; }
+        }
+        .tongue-badge {
+            animation: tongueOut 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes fingerPop {
+            0% { transform: scaleY(0.45); opacity: 0.5; }
+            100% { transform: scaleY(1); opacity: 1; }
+        }
+        .finger-raised-anim {
+            animation: fingerPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            transform-origin: bottom center;
+        }
+
+        @keyframes badgePop {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .badge-pop-anim {
+            animation: badgePop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* إطارات البطاقات والألوان المتغيرة حسب المدخل */
+        .card-box {
+            width: 100%;
+            max-width: 960px;
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 24px;
+            border-width: 4px;
+            border-style: solid;
+            transition: border-color 0.3s ease;
+        }
+        .border-sky { border-color: #38bdf8; }
+        .border-rose { border-color: #fb7185; }
+        .border-emerald { border-color: #34d399; }
+        .border-amber { border-color: #fbbf24; }
+
+        /* الشريط العلوي */
+        header {
+            padding: 12px 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .pill-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 6px;
+            border-radius: 16px;
+            border: 2px solid #e2e8f0;
+            gap: 6px;
+        }
+
+        .mode-btn, .diff-btn {
+            border: none;
+            cursor: pointer;
+            padding: 7px 12px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 14px;
+            background: transparent;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+        .mode-btn:hover, .diff-btn:hover { background: #ffffff; }
+        .mode-btn.active-sky { background: #0284c7; color: #fff; box-shadow: 0 2px 6px rgba(2,132,199,0.3); }
+        .mode-btn.active-rose { background: #e11d48; color: #fff; box-shadow: 0 2px 6px rgba(225,29,72,0.3); }
+        .mode-btn.active-emerald { background: #059669; color: #fff; box-shadow: 0 2px 6px rgba(5,150,105,0.3); }
+        .mode-btn.active-amber { background: #d97706; color: #fff; box-shadow: 0 2px 6px rgba(217,119,6,0.3); }
+
+        .diff-btn.active-easy { background: #10b981; color: #fff; box-shadow: 0 2px 6px rgba(16,185,129,0.3); }
+        .diff-btn.active-medium { background: #f59e0b; color: #fff; box-shadow: 0 2px 6px rgba(245,158,11,0.3); }
+        .diff-btn.active-hard { background: #f43f5e; color: #fff; box-shadow: 0 2px 6px rgba(244,63,94,0.3); }
+
+        .score-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #fef3c7;
+            border: 2px solid #fcd34d;
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-weight: 900;
+            color: #92400e;
+        }
+        #score-display { font-size: 22px; color: #d97706; }
+
+        /* الحاوية الرئيسية */
+        main {
+            width: 100%;
+            max-width: 960px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* بطاقة المعادلة */
+        #equation-card {
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.07);
+            text-align: center;
+        }
+
+        #equation-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        @media (min-width: 640px) {
+            #equation-display { gap: 20px; }
+        }
+
+        .num-box {
+            width: 76px;
+            height: 76px;
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 36px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        @media (min-width: 640px) {
+            .num-box { width: 92px; height: 92px; font-size: 46px; }
+        }
+
+        .box-blue { background: #e0f2fe; border: 4px solid #38bdf8; color: #0369a1; }
+        .box-purple { background: #f3e8ff; border: 4px solid #c084fc; color: #7e22ce; }
+        .box-green { background: #d1fae5; border: 4px solid #34d399; color: #047857; }
+
+        .highlight-ring-rose { transform: scale(1.06); box-shadow: 0 0 0 4px #fb7185; }
+        .highlight-ring-amber { transform: scale(1.06); box-shadow: 0 0 0 4px #fbbf24; }
+        .highlight-ring-emerald { transform: scale(1.06); box-shadow: 0 0 0 4px #10b981; }
+
+        .op-sign { font-weight: 900; font-size: 38px; }
+        .op-sky { color: #0284c7; }
+        .op-rose { color: #e11d48; }
+        .op-emerald { color: #059669; }
+        .op-amber { color: #d97706; }
+        .eq-sign { font-weight: 900; font-size: 38px; color: #94a3b8; }
+
+        .ans-input {
+            width: 88px;
+            height: 76px;
+            text-align: center;
+            font-weight: 900;
+            font-size: 36px;
+            background: #fffbeb;
+            border: 4px dashed #fbbf24;
+            border-radius: 22px;
+            outline: none;
+            color: #92400e;
+            font-family: inherit;
+        }
+        @media (min-width: 640px) {
+            .ans-input { width: 108px; height: 92px; font-size: 46px; }
+        }
+        .ans-input:focus {
+            border-style: solid;
+            border-color: #a855f7;
+            background: #faf5ff;
+        }
+        .ans-input.solved {
+            border-style: solid;
+            border-color: #10b981;
+            background: #d1fae5;
+            color: #047857;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        #start-btn-wrapper {
+            margin-top: 18px;
+            display: flex;
+            justify-content: center;
+        }
+        #start-helper-btn {
+            background: linear-gradient(90deg, #10b981, #14b8a6);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 26px;
+            padding: 14px 44px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* مساحة العمل البصرية */
+        #visual-helper-area {
+            position: relative;
+            padding: 18px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+        .reset-btn {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: #f1f5f9;
+            border: 2px solid #cbd5e1;
+            color: #475569;
+            font-weight: 900;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        .reset-btn:active { transform: scale(0.94); }
+
+        .visual-flex {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            gap: 16px;
+        }
+        @media (min-width: 768px) {
+            .visual-flex { flex-direction: row; gap: 30px; }
+        }
+
+        .emoji-svg { width: 170px; height: 190px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.12)); }
+        .hand-svg { width: 165px; height: 185px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.12)); }
+        @media (min-width: 640px) {
+            .emoji-svg { width: 200px; height: 220px; }
+            .hand-svg { width: 195px; height: 215px; }
+        }
+
+        .divider-line {
+            display: none;
+            width: 6px;
+            height: 170px;
+            background: #f1f5f9;
+            border-radius: 99px;
+        }
+        @media (min-width: 768px) { .divider-line { display: block; } }
+
+        .hands-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        #hands-container {
+            cursor: pointer;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: transform 0.15s ease;
+        }
+        #hands-container:active { transform: scale(0.98); }
+
+        #raise-finger-btn {
+            background: #fbbf24;
+            color: #451a03;
+            font-weight: 900;
+            font-size: 24px;
+            padding: 8px 28px;
+            border-radius: 16px;
+            border: 2px solid #d97706;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* لوحة الأرقام وأزرار التحقق */
+        #keypad-card {
+            padding: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.07);
+        }
+        .keypad-inner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .numpad-grid {
+            width: 100%;
+            max-width: 440px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+        }
+        .num-key {
+            background: #e0f2fe;
+            color: #0c4a6e;
+            font-weight: 900;
+            font-size: 24px;
+            padding: 10px 0;
+            border-radius: 14px;
+            border: 2px solid #7dd3fc;
+        }
+        .num-key:hover { background: #bae6fd; }
+        .clear-key {
+            background: #ffe4e6;
+            color: #be123c;
+            font-weight: 900;
+            font-size: 20px;
+            padding: 10px 0;
+            border-radius: 14px;
+            border: 2px solid #fda4af;
+        }
+        .zero-key { grid-column: span 2; }
+
+        .actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+        }
+        #check-btn {
+            background: linear-gradient(90deg, #4f46e5, #9333ea);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 24px;
+            padding: 12px 38px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #next-btn {
+            background: linear-gradient(90deg, #f59e0b, #f97316);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 24px;
+            padding: 12px 38px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #feedback-box {
+            width: 100%;
+            max-width: 440px;
+            border-radius: 18px;
+            padding: 12px;
+            text-align: center;
+            font-weight: 900;
+            font-size: 24px;
+            border-width: 4px;
+            border-style: solid;
+        }
+        .fb-success { background: #d1fae5; border-color: #34d399; color: #065f46; }
+        .fb-error { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body id="app-body">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 1. الشريط العلوي -->
+    <header id="main-header" class="card-box border-sky">
+        <div class="pill-group" role="group" aria-label="اختر نوع التمرين">
+            <button onclick="setOperationMode('missing_add')" id="mode-missing_add" class="mode-btn active-sky">
+                <span>🧩</span><span>الجمع الناقص</span>
+            </button>
+            <button onclick="setOperationMode('missing_sub')" id="mode-missing_sub" class="mode-btn">
+                <span>🔍</span><span>الطرح الناقص</span>
+            </button>
+            <button onclick="setOperationMode('normal_add')" id="mode-normal_add" class="mode-btn">
+                <span>➕</span><span>الجمع العادي</span>
+            </button>
+            <button onclick="setOperationMode('normal_sub')" id="mode-normal_sub" class="mode-btn">
+                <span>➖</span><span>الطرح العادي</span>
+            </button>
+        </div>
+
+        <div class="pill-group" role="group" aria-label="مستوى الصعوبة">
+            <button onclick="setDifficulty('easy')" id="btn-easy" class="diff-btn active-easy">سهل 🌱</button>
+            <button onclick="setDifficulty('medium')" id="btn-medium" class="diff-btn">متوسط 🌟</button>
+            <button onclick="setDifficulty('hard')" id="btn-hard" class="diff-btn">صعب 🏆</button>
+        </div>
+
+        <div class="score-badge">
+            <span>نقاطي</span>
+            <span style="font-size:20px;">⭐</span>
+            <span id="score-display">0</span>
+        </div>
+    </header>
+
+    <!-- الحاوية الرئيسية -->
+    <main>
+        <!-- 2. بطاقة المعادلة -->
+        <section id="equation-card" class="card-box border-sky">
+            <div id="equation-display" dir="ltr"></div>
+
+            <div id="start-btn-wrapper">
+                <button id="start-helper-btn" onclick="startVisualHelper()" class="btn-kid">
+                    <span>▶️</span><span>ابدأ</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. مساحة العمل البصرية -->
+        <section id="visual-helper-area" class="card-box border-sky hidden animate-pop-in">
+            <button onclick="resetFingers()" title="إعادة العد" aria-label="إعادة العد" class="reset-btn">↺</button>
+
+            <div class="visual-flex">
+                <div>
+                    <svg class="emoji-svg" viewBox="0 0 200 225" aria-label="إيموجي يحمل العدد على لسانه">
+                        <circle cx="100" cy="95" r="78" fill="#FBBF24" stroke="#B45309" stroke-width="6"/>
+                        <ellipse cx="50" cy="106" rx="14" ry="8" fill="#F87171" opacity="0.55"/>
+                        <ellipse cx="150" cy="106" rx="14" ry="8" fill="#F87171" opacity="0.55"/>
+                        <path d="M 54 56 Q 70 44 86 56" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M 114 56 Q 130 44 146 56" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+                        <circle cx="70" cy="76" r="12" fill="#1E293B"/>
+                        <circle cx="74" cy="72" r="4.5" fill="#FFFFFF"/>
+                        <circle cx="130" cy="76" r="12" fill="#1E293B"/>
+                        <circle cx="134" cy="72" r="4.5" fill="#FFFFFF"/>
+                        <path d="M 60 114 Q 100 130 140 114 Q 137 150 100 150 Q 63 150 60 114 Z" fill="#7F1D1D"/>
+                        <g class="tongue-badge">
+                            <path d="M 70 124 L 130 124 L 130 178 A 30 30 0 0 1 70 178 Z" fill="#FB7185" stroke="#BE123C" stroke-width="5"/>
+                            <line x1="100" y1="124" x2="100" y2="148" stroke="#BE123C" stroke-width="3.5" stroke-linecap="round"/>
+                            <circle cx="100" cy="172" r="27" fill="#FFFFFF" stroke="#BE123C" stroke-width="4"/>
+                            <text id="tongue-number" x="100" y="183" text-anchor="middle" font-weight="900" font-size="34" fill="#BE123C">3</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="divider-line"></div>
+
+                <div class="hands-col">
+                    <div id="hands-container" onclick="stepFingerAction()" title="اضغط للعد"></div>
+
+                    <button id="raise-finger-btn" onclick="stepFingerAction()" aria-label="عدّ إصبعاً" class="btn-kid">
+                        <span id="finger-btn-symbol">+</span>
+                        <span>☝️</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. لوحة الأرقام اللمسية والتحقق -->
+        <section id="keypad-card" class="card-box border-sky">
+            <div class="keypad-inner">
+                <div dir="ltr" class="numpad-grid">
+                    <button onclick="appendDigit(1)" class="btn-kid num-key">1</button>
+                    <button onclick="appendDigit(2)" class="btn-kid num-key">2</button>
+                    <button onclick="appendDigit(3)" class="btn-kid num-key">3</button>
+                    <button onclick="appendDigit(4)" class="btn-kid num-key">4</button>
+                    <button onclick="appendDigit(5)" class="btn-kid num-key">5</button>
+                    <button onclick="clearInput()" class="btn-kid clear-key" title="مسح">⌫</button>
+                    
+                    <button onclick="appendDigit(6)" class="btn-kid num-key">6</button>
+                    <button onclick="appendDigit(7)" class="btn-kid num-key">7</button>
+                    <button onclick="appendDigit(8)" class="btn-kid num-key">8</button>
+                    <button onclick="appendDigit(9)" class="btn-kid num-key">9</button>
+                    <button onclick="appendDigit(0)" class="btn-kid num-key zero-key">0</button>
+                </div>
+
+                <div class="actions-row">
+                    <button id="check-btn" onclick="checkAnswer()" class="btn-kid">
+                        <span>✅</span><span>تحقق</span>
+                    </button>
+
+                    <button id="next-btn" onclick="generateNewProblem()" class="btn-kid hidden animate-bounce">
+                        <span>التالي</span><span>⬅️</span>
+                    </button>
+                </div>
+
+                <div id="feedback-box" class="hidden animate-pop-in"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let operationMode = 'missing_add';
+        let currentDifficulty = 'easy';
+
+        let numLeft = 3;
+        let numMiddle = 4;
+        let numRight = 7;
+        let expectedAnswer = 4;
+
+        let tongueNumber = 3;
+        let totalPresetFingers = 0;
+        let countedFingers = 0;
+
+        let score = 0;
+        let isSolved = false;
+
+        const modeThemes = {
+            missing_add: {
+                bg: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #f0f9ff 100%)',
+                border: 'border-sky',
+                btnActive: 'active-sky',
+                opClass: 'op-sky',
+                opSymbol: '+',
+                fingerBtnSymbol: '+'
+            },
+            missing_sub: {
+                bg: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 50%, #fff1f2 100%)',
+                border: 'border-rose',
+                btnActive: 'active-rose',
+                opClass: 'op-rose',
+                opSymbol: '-',
+                fingerBtnSymbol: '-'
+            },
+            normal_add: {
+                bg: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 50%, #ecfdf5 100%)',
+                border: 'border-emerald',
+                btnActive: 'active-emerald',
+                opClass: 'op-emerald',
+                opSymbol: '+',
+                fingerBtnSymbol: '☝️'
+            },
+            normal_sub: {
+                bg: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #fffbeb 100%)',
+                border: 'border-amber',
+                btnActive: 'active-amber',
+                opClass: 'op-amber',
+                opSymbol: '-',
+                fingerBtnSymbol: '👇'
+            }
+        };
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.2, delay = 0) {
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playFingerChime(step, isTargetReached) {
+            if (isTargetReached) {
+                playTone(659.25, 'triangle', 0.22, 0);
+                playTone(880.00, 'triangle', 0.35, 0.1);
+            } else {
+                const isDescending = (operationMode === 'missing_sub' || operationMode === 'normal_sub');
+                const freq = isDescending
+                    ? Math.max(240, 680 - (step * 40))
+                    : 350 + (step * 42);
+                playTone(freq, 'triangle', 0.18);
+            }
+        }
+
+        function playSuccessSound() {
+            [523.25, 659.25, 783.99, 1046.50].forEach((note, idx) => {
+                playTone(note, 'triangle', 0.28, idx * 0.1);
+            });
+        }
+
+        function playGentleErrorSound() {
+            playTone(270, 'sine', 0.2, 0);
+            playTone(220, 'sine', 0.28, 0.16);
+        }
+
+        function setOperationMode(mode) {
+            operationMode = mode;
+            const theme = modeThemes[mode];
+
+            document.getElementById('app-body').style.background = theme.bg;
+            
+            const borderedCards = ['main-header', 'equation-card', 'visual-helper-area', 'keypad-card'];
+            const allBorderClasses = ['border-sky', 'border-rose', 'border-emerald', 'border-amber'];
+            
+            borderedCards.forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.remove(...allBorderClasses);
+                el.classList.add(theme.border);
+            });
+
+            ['missing_add', 'missing_sub', 'normal_add', 'normal_sub'].forEach(m => {
+                const btn = document.getElementById('mode-' + m);
+                btn.className = 'mode-btn' + (m === mode ? ' ' + modeThemes[m].btnActive : '');
+            });
+
+            document.getElementById('finger-btn-symbol').textContent = theme.fingerBtnSymbol;
+            playTone(520, 'sine', 0.12);
+            generateNewProblem();
+        }
+
+        function setDifficulty(level) {
+            currentDifficulty = level;
+            ['easy', 'medium', 'hard'].forEach(key => {
+                const btn = document.getElementById('btn-' + key);
+                btn.className = 'diff-btn' + (key === level ? ' active-' + key : '');
+            });
+            generateNewProblem();
+        }
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateNewProblem() {
+            isSolved = false;
+            countedFingers = 0;
+
+            if (operationMode === 'missing_add') {
+                if (currentDifficulty === 'easy') {
+                    numRight = getRandomInt(3, 10);
+                    numMiddle = getRandomInt(1, Math.min(5, numRight - 1));
+                    numLeft = numRight - numMiddle;
+                } else if (currentDifficulty === 'medium') {
+                    numRight = getRandomInt(7, 15);
+                    numMiddle = getRandomInt(2, Math.min(8, numRight - 2));
+                    numLeft = numRight - numMiddle;
+                } else {
+                    numMiddle = getRandomInt(3, 10);
+                    numRight = getRandomInt(Math.max(10, numMiddle + 2), 20);
+                    numLeft = numRight - numMiddle;
+                }
+                expectedAnswer = numMiddle;
+                tongueNumber = numLeft;
+                totalPresetFingers = 0;
+            } else if (operationMode === 'missing_sub') {
+                if (currentDifficulty === 'easy') {
+                    numLeft = getRandomInt(3, 10);
+                    numMiddle = getRandomInt(1, Math.min(5, numLeft - 1));
+                    numRight = numLeft - numMiddle;
+                } else if (currentDifficulty === 'medium') {
+                    numLeft = getRandomInt(7, 15);
+                    numMiddle = getRandomInt(2, Math.min(8, numLeft - 2));
+                    numRight = numLeft - numMiddle;
+                } else {
+                    numMiddle = getRandomInt(3, 10);
+                    numLeft = getRandomInt(Math.max(10, numMiddle + 2), 20);
+                    numRight = numLeft - numMiddle;
+                }
+                expectedAnswer = numMiddle;
+                tongueNumber = numLeft;
+                totalPresetFingers = 0;
+            } else if (operationMode === 'normal_add') {
+                let a, b;
+                if (currentDifficulty === 'easy') {
+                    numRight = getRandomInt(3, 10);
+                    b = getRandomInt(1, Math.min(5, numRight - 1));
+                    a = numRight - b;
+                } else if (currentDifficulty === 'medium') {
+                    numRight = getRandomInt(7, 15);
+                    b = getRandomInt(2, Math.min(8, numRight - 2));
+                    a = numRight - b;
+                } else {
+                    b = getRandomInt(3, 10);
+                    numRight = getRandomInt(Math.max(10, b + 2), 20);
+                    a = numRight - b;
+                }
+                if (Math.random() < 0.5) { numLeft = a; numMiddle = b; }
+                else { numLeft = b; numMiddle = a; }
+                expectedAnswer = numRight;
+                tongueNumber = Math.max(numLeft, numMiddle);
+                totalPresetFingers = Math.min(numLeft, numMiddle);
+            } else if (operationMode === 'normal_sub') {
+                if (currentDifficulty === 'easy') {
+                    numLeft = getRandomInt(3, 10);
+                    numMiddle = getRandomInt(1, Math.min(5, numLeft - 1));
+                    numRight = numLeft - numMiddle;
+                } else if (currentDifficulty === 'medium') {
+                    numLeft = getRandomInt(7, 15);
+                    numMiddle = getRandomInt(2, Math.min(8, numLeft - 2));
+                    numRight = numLeft - numMiddle;
+                } else {
+                    numMiddle = getRandomInt(3, 10);
+                    numLeft = getRandomInt(Math.max(10, numMiddle + 2), 20);
+                    numRight = numLeft - numMiddle;
+                }
+                expectedAnswer = numRight;
+                tongueNumber = numLeft;
+                totalPresetFingers = numMiddle;
+            }
+
+            renderEquationBox();
+
+            document.getElementById('visual-helper-area').classList.add('hidden');
+            document.getElementById('start-btn-wrapper').classList.remove('hidden');
+
+            const input = document.getElementById('answer-input');
+            if (input) input.focus();
+
+            document.getElementById('check-btn').classList.remove('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('feedback-box').classList.add('hidden');
+        }
+
+        function renderEquationBox() {
+            const container = document.getElementById('equation-display');
+            const theme = modeThemes[operationMode];
+            const isMissingMode = (operationMode === 'missing_add' || operationMode === 'missing_sub');
+
+            const inputHTML = `
+                <input type="number" id="answer-input" inputmode="numeric" placeholder="..." aria-label="الإجابة"
+                    class="ans-input" onkeypress="if(event.key === 'Enter') checkAnswer()">
+            `;
+
+            if (isMissingMode) {
+                container.innerHTML = `
+                    <div id="box-left" class="num-box box-blue">${numLeft}</div>
+                    <span class="op-sign ${theme.opClass}">${theme.opSymbol}</span>
+                    ${inputHTML}
+                    <span class="eq-sign">=</span>
+                    <div id="box-right" class="num-box box-green">${numRight}</div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div id="box-left" class="num-box box-blue">${numLeft}</div>
+                    <span class="op-sign ${theme.opClass}">${theme.opSymbol}</span>
+                    <div id="box-middle" class="num-box box-purple">${numMiddle}</div>
+                    <span class="eq-sign">=</span>
+                    ${inputHTML}
+                `;
+            }
+        }
+
+        function startVisualHelper() {
+            playTone(440, 'sine', 0.14);
+            playTone(554.37, 'sine', 0.18, 0.09);
+
+            const boxLeft = document.getElementById('box-left');
+            const boxMiddle = document.getElementById('box-middle');
+            const boxRight = document.getElementById('box-right');
+
+            if (boxLeft) boxLeft.classList.add('highlight-ring-rose');
+            if (boxMiddle) boxMiddle.classList.add('highlight-ring-amber');
+            if (boxRight) boxRight.classList.add('highlight-ring-emerald');
+
+            document.getElementById('tongue-number').textContent = tongueNumber;
+
+            const tongueEl = document.querySelector('.tongue-badge');
+            tongueEl.style.animation = 'none';
+            tongueEl.offsetHeight;
+            tongueEl.style.animation = null;
+
+            countedFingers = 0;
+            renderHands(false);
+
+            document.getElementById('start-btn-wrapper').classList.add('hidden');
+            document.getElementById('visual-helper-area').classList.remove('hidden');
+        }
+
+        function stepFingerAction() {
+            const isPresetMode = (operationMode === 'normal_add' || operationMode === 'normal_sub');
+
+            if (isPresetMode) {
+                if (countedFingers >= totalPresetFingers) {
+                    playTone(250, 'sine', 0.12);
+                    return;
+                }
+                countedFingers += 1;
+                playFingerChime(countedFingers, countedFingers === totalPresetFingers);
+                renderHands(true);
+            } else {
+                const maxFingers = (numLeft > 10 || numRight > 10 || expectedAnswer > 5) ? 10 : 5;
+                if (countedFingers >= maxFingers) {
+                    playTone(250, 'sine', 0.12);
+                    return;
+                }
+                if (operationMode === 'missing_sub' && (tongueNumber - (countedFingers + 1) < 0)) {
+                    playTone(250, 'sine', 0.12);
+                    return;
+                }
+                countedFingers += 1;
+                const currentVal = (operationMode === 'missing_add')
+                    ? tongueNumber + countedFingers
+                    : tongueNumber - countedFingers;
+                playFingerChime(countedFingers, currentVal === numRight);
+                renderHands(true);
+            }
+        }
+
+        function resetFingers() {
+            playTone(330, 'sine', 0.12);
+            countedFingers = 0;
+            renderHands(false);
+        }
+
+        function renderHands(animateNewest) {
+            const container = document.getElementById('hands-container');
+            container.innerHTML = '';
+
+            const isPresetMode = (operationMode === 'normal_add' || operationMode === 'normal_sub');
+            const isDescending = (operationMode === 'missing_sub' || operationMode === 'normal_sub');
+
+            const totalRaised = isPresetMode ? totalPresetFingers : countedFingers;
+            const handsNeeded = (totalRaised > 5 || (!isPresetMode && expectedAnswer > 5)) ? 2 : 1;
+
+            let remainingRaised = Math.max(0, totalRaised);
+
+            for (let h = 0; h < handsNeeded; h++) {
+                const activeOnThisHand = Math.min(5, remainingRaised);
+                remainingRaised -= activeOnThisHand;
+
+                const handWrapper = document.createElement('div');
+                handWrapper.style.display = 'flex';
+                handWrapper.style.alignItems = 'center';
+                handWrapper.style.justifyContent = 'center';
+
+                const fingersConfig = [
+                    { name: 'thumb',  x: 14,  y: 120, w: 30, h: 68, rot: -28 },
+                    { name: 'index',  x: 54,  y: 28,  w: 28, h: 106, rot: -6 },
+                    { name: 'middle', x: 92,  y: 14,  w: 28, h: 120, rot: 0  },
+                    { name: 'ring',   x: 130, y: 26,  w: 28, h: 108, rot: 6  },
+                    { name: 'pinky',  x: 168, y: 52,  w: 26, h: 86,  rot: 13 }
+                ];
+
+                let raisedOrder = [];
+                if (activeOnThisHand === 1) raisedOrder = ['index'];
+                else if (activeOnThisHand === 2) raisedOrder = ['index', 'middle'];
+                else if (activeOnThisHand === 3) raisedOrder = ['index', 'middle', 'ring'];
+                else if (activeOnThisHand === 4) raisedOrder = ['index', 'middle', 'ring', 'pinky'];
+                else if (activeOnThisHand >= 5) raisedOrder = ['index', 'middle', 'ring', 'pinky', 'thumb'];
+
+                let raisedFingersSVG = '';
+                let foldedFingersSVG = '';
+
+                fingersConfig.forEach((f) => {
+                    const orderIdx = raisedOrder.indexOf(f.name);
+                    const isRaised = orderIdx !== -1;
+
+                    if (isRaised) {
+                        const fIndex = (h * 5) + orderIdx + 1;
+                        const hasNumber = isPresetMode ? (fIndex <= countedFingers) : true;
+                        const countedValue = isDescending
+                            ? (tongueNumber - fIndex)
+                            : (tongueNumber + fIndex);
+
+                        const isTarget = hasNumber && (
+                            isPresetMode
+                                ? (fIndex === totalPresetFingers)
+                                : (countedValue === numRight)
+                        );
+
+                        const isNewest = animateNewest && (fIndex === countedFingers);
+                        const fingerAnimClass = (!isPresetMode && isNewest) ? 'finger-raised-anim' : '';
+                        const badgeAnimClass = (isPresetMode && isNewest) ? 'badge-pop-anim' : '';
+
+                        const fingerFill = isTarget ? '#34D399' : '#FFCC99';
+                        const fingerStroke = isTarget ? '#065F46' : '#5C2D16';
+                        const badgeStroke = isTarget ? '#059669' : '#0284C7';
+                        const badgeTextFill = isTarget ? '#065F46' : '#0369A1';
+                        const knuckleY = f.y + f.h * 0.48;
+
+                        const badgeSVG = hasNumber ? `
+                            <g class="${badgeAnimClass}" style="transform-origin: ${f.x + f.w/2}px ${f.y + f.h/2 + 8}px;">
+                                <circle cx="${f.x + f.w/2}" cy="${f.y + f.h/2 + 8}" r="16" fill="#FFFFFF" stroke="${badgeStroke}" stroke-width="3.5"/>
+                                <text x="${f.x + f.w/2}" y="${f.y + f.h/2 + 15}" text-anchor="middle" font-weight="900" font-size="18" fill="${badgeTextFill}">${countedValue}</text>
+                            </g>
+                        ` : '';
+
+                        raisedFingersSVG += `
+                            <g class="${fingerAnimClass}" transform="rotate(${f.rot}, ${f.x + f.w/2}, ${f.y + f.h})">
+                                <rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="${f.w/2}" fill="${fingerFill}" stroke="${fingerStroke}" stroke-width="5"/>
+                                <rect x="${f.x + 5}" y="${f.y + 6}" width="${f.w - 10}" height="15" rx="6" fill="#FFF5EB" stroke="#C27D56" stroke-width="2"/>
+                                <line x1="${f.x + 6}" y1="${knuckleY}" x2="${f.x + f.w - 6}" y2="${knuckleY}" stroke="#C27D56" stroke-width="3" stroke-linecap="round"/>
+                                ${badgeSVG}
+                            </g>
+                        `;
+                    } else {
+                        const foldedW = f.name === 'thumb' ? 46 : f.w + 2;
+                        const foldedH = f.name === 'thumb' ? 28 : 38;
+                        const foldedX = f.name === 'thumb' ? 44 : f.x - 1;
+                        const foldedY = f.name === 'thumb' ? 148 : 112;
+                        foldedFingersSVG += `
+                            <g>
+                                <rect x="${foldedX}" y="${foldedY}" width="${foldedW}" height="${foldedH}" rx="14" fill="#E5A97B" stroke="#5C2D16" stroke-width="4.5"/>
+                                <path d="M ${foldedX + 6} ${foldedY + foldedH - 8} Q ${foldedX + foldedW/2} ${foldedY + foldedH - 3} ${foldedX + foldedW - 6} ${foldedY + foldedH - 8}" fill="none" stroke="#8C4A27" stroke-width="2.5" stroke-linecap="round"/>
+                            </g>
+                        `;
+                    }
+                });
+
+                handWrapper.innerHTML = `
+                    <svg class="hand-svg" viewBox="0 0 220 245" aria-label="يد بها ${activeOnThisHand} أصابع مرفوعة">
+                        ${raisedFingersSVG}
+                        <rect x="74" y="198" width="76" height="36" rx="14" fill="#F4B886" stroke="#5C2D16" stroke-width="5"/>
+                        <rect x="44" y="116" width="138" height="96" rx="42" fill="#FFCC99" stroke="#5C2D16" stroke-width="5"/>
+                        <path d="M 70 156 Q 112 144 152 164" fill="none" stroke="#C27D56" stroke-width="4" stroke-linecap="round"/>
+                        ${foldedFingersSVG}
+                    </svg>
+                `;
+                container.appendChild(handWrapper);
+            }
+        }
+
+        function appendDigit(digit) {
+            if (isSolved) return;
+            initAudio();
+            playTone(500, 'sine', 0.08);
+            const input = document.getElementById('answer-input');
+            if (input.value.length < 2) input.value += digit.toString();
+        }
+
+        function clearInput() {
+            if (isSolved) return;
+            initAudio();
+            playTone(320, 'sine', 0.08);
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.focus();
+        }
+
+        function checkAnswer() {
+            if (isSolved) return;
+            const input = document.getElementById('answer-input');
+            const userVal = parseInt(input.value, 10);
+            const feedbackBox = document.getElementById('feedback-box');
+
+            if (isNaN(userVal)) {
+                input.focus();
+                return;
+            }
+
+            if (userVal === expectedAnswer) {
+                isSolved = true;
+                score += 1;
+                document.getElementById('score-display').textContent = score;
+
+                input.className = 'ans-input solved animate-pop-in';
+                input.disabled = true;
+
+                feedbackBox.className = 'fb-success animate-pop-in';
+                feedbackBox.innerHTML = 'صحيح! أحسنت ✅🎉';
+                feedbackBox.classList.remove('hidden');
+
+                document.getElementById('check-btn').classList.add('hidden');
+                document.getElementById('next-btn').classList.remove('hidden');
+
+                playSuccessSound();
+                launchConfetti();
+            } else {
+                playGentleErrorSound();
+                const helperArea = document.getElementById('visual-helper-area');
+                if (helperArea.classList.contains('hidden')) startVisualHelper();
+
+                input.classList.remove('animate-shake');
+                void input.offsetWidth;
+                input.classList.add('animate-shake');
+
+                feedbackBox.className = 'fb-error animate-pop-in';
+                feedbackBox.innerHTML = 'خطأ، حاول مرة أخرى ❌';
+                feedbackBox.classList.remove('hidden');
+
+                input.select();
+                input.focus();
+            }
+        }
+
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let confettiParticles = [];
+        let animationFrameId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti() {
+            const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+            confettiParticles = [];
+            for (let i = 0; i < 100; i++) {
+                confettiParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 12 + 6,
+                    h: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 4 + 3,
+                    speedX: Math.random() * 4 - 2,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: Math.random() * 8 - 4
+                });
+            }
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let activeCount = 0;
+            confettiParticles.forEach(p => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.rotation += p.rotationSpeed;
+                if (p.y < canvas.height + 20) {
+                    activeCount++;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                }
+            });
+            if (activeCount > 0) animationFrameId = requestAnimationFrame(animateConfetti);
+            else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        window.onload = function() {
+            setOperationMode('missing_add');
+        };
+    </script>
+</body>
+</html>
